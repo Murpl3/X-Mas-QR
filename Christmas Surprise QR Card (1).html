@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Surprise QR Card</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b241c;
+      --gold: #f4c95d;
+      --crimson: #c0392b;
+      --cream: #fffaf0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #1a4b3a 0%, #0d2b22 45%, #071913 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .lights-bar {
+      position: relative;
+      height: 26px;
+      overflow: hidden;
+      z-index: 2;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding-top: 2px;
+    }
+
+    .lights-wire {
+      position: absolute;
+      top: 0;
+      left: -2%;
+      width: 104%;
+      height: 14px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 0 0 50% 50%;
+      pointer-events: none;
+    }
+
+    .bulb {
+      width: 9px;
+      height: 13px;
+      border-radius: 50% 50% 55% 55%;
+      margin-top: 7px;
+      animation: twinkle 2.2s infinite ease-in-out;
+    }
+    .bulb:nth-child(odd) { animation-delay: 0.7s; }
+    .bulb:nth-child(3n) { animation-delay: 1.3s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.95; transform: scale(1); filter: brightness(1.15); }
+      50% { opacity: 0.48; transform: scale(0.92); filter: brightness(0.75); }
+    }
+
+    .glass-panel {
+      background: rgba(15, 42, 33, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(244, 201, 93, 0.22);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.38);
+    }
+
+    .qr-card-frame {
+      background: linear-gradient(155deg, #fffdf7 0%, #f9f2e1 100%);
+      color: #152b22;
+      border: 2px solid rgba(244, 201, 93, 0.65);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.42), 0 0 0 6px rgba(255, 250, 240, 0.08);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f6d36b 0%, #d89f2e 100%);
+      color: #1a1a0f;
+      font-weight: 600;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 6px 20px rgba(216, 159, 46, 0.35);
+    }
+    .btn-gold:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #d84336 0%, #a9281d 100%);
+      color: #fffaf0;
+      font-weight: 600;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 6px 20px rgba(192, 57, 43, 0.35);
+    }
+    .btn-crimson:hover { transform: translateY(-1px); filter: brightness(1.07); }
+
+    .style-swatch.active, .mode-btn.active {
+      border-color: #f4c95d;
+      box-shadow: 0 0 0 2px rgba(244, 201, 93, 0.28);
+      background: rgba(244, 201, 93, 0.14);
+    }
+
+    .sticker-btn.active {
+      background: rgba(244, 201, 93, 0.22);
+      border-color: #f4c95d;
+      transform: scale(1.06);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.38s cubic-bezier(0.2, 0.85, 0.3, 1.1) forwards;
+    }
+
+    @keyframes giftBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-7px) rotate(-3deg); }
+      75% { transform: translateY(-7px) rotate(3deg); }
+    }
+    .gift-bounce {
+      animation: giftBounce 2.2s infinite ease-in-out;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      opacity: 0;
+      transition: all 0.28s ease;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Twinkling Holiday Lights -->
+  <div class="lights-bar" aria-hidden="true">
+    <div class="lights-wire"></div>
+    <span class="bulb" style="background:#ff6b6b;box-shadow:0 0 12px #ff6b6b;"></span>
+    <span class="bulb" style="background:#f4c95d;box-shadow:0 0 12px #f4c95d;"></span>
+    <span class="bulb" style="background:#5eead4;box-shadow:0 0 12px #5eead4;"></span>
+    <span class="bulb" style="background:#fff3c4;box-shadow:0 0 12px #fff3c4;"></span>
+    <span class="bulb" style="background:#ff6b6b;box-shadow:0 0 12px #ff6b6b;"></span>
+    <span class="bulb" style="background:#f4c95d;box-shadow:0 0 12px #f4c95d;"></span>
+    <span class="bulb" style="background:#5eead4;box-shadow:0 0 12px #5eead4;"></span>
+    <span class="bulb" style="background:#fff3c4;box-shadow:0 0 12px #fff3c4;"></span>
+    <span class="bulb" style="background:#ff6b6b;box-shadow:0 0 12px #ff6b6b;"></span>
+    <span class="bulb" style="background:#f4c95d;box-shadow:0 0 12px #f4c95d;"></span>
+    <span class="bulb" style="background:#5eead4;box-shadow:0 0 12px #5eead4;"></span>
+    <span class="bulb" style="background:#fff3c4;box-shadow:0 0 12px #fff3c4;"></span>
+  </div>
+
+  <!-- STUDIO VIEW (Creator Mode) -->
+  <main id="studioView" class="relative z-10 max-w-5xl mx-auto px-4 pb-12 pt-3">
+    <header class="text-center mb-7">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-amber-300/30 bg-emerald-950/60 text-amber-200 text-xs font-medium tracking-wider uppercase mb-3">
+        <span>✨</span>
+        <span>Shareable Link &amp; QR Edition • 2026</span>
+      </div>
+      <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-amber-50">
+        Christmas Surprise <span class="text-amber-300 italic">QR Card</span>
+      </h1>
+      <p class="mt-2.5 text-sm sm:text-base text-emerald-100/80 max-w-2xl mx-auto">
+        Encode your message right inside a shareable URL hash so scanning the QR opens the animated Christmas card on iPhone and Android—or switch to plain text for offline scanning.
+      </p>
+    </header>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: QR Card Preview -->
+      <div class="lg:col-span-5 flex flex-col items-center">
+        <div class="qr-card-frame rounded-3xl p-5 sm:p-6 w-full max-w-sm text-center relative overflow-hidden">
+          <div class="absolute top-2.5 left-3.5 text-base opacity-80 select-none" aria-hidden="true">🌿</div>
+          <div class="absolute top-2.5 right-3.5 text-base opacity-80 select-none" aria-hidden="true">🌿</div>
+
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-red-700 mb-1">
+            Special Delivery
+          </p>
+          <h2 class="font-display text-2xl font-bold text-emerald-950 leading-tight">
+            Merry Christmas!
+          </h2>
+          <p id="cardRecipientLine" class="text-xs font-medium text-emerald-900/70 mt-0.5 mb-4">
+            For: Someone Special
+          </p>
+
+          <div class="mx-auto inline-flex items-center justify-center p-2 rounded-2xl bg-white shadow-inner border border-amber-200/80 max-w-full">
+            <canvas id="qrCanvas" width="320" height="320" class="w-60 h-60 sm:w-64 sm:h-64 max-w-full h-auto block rounded-xl"></canvas>
+          </div>
+
+          <p id="cardScanHint" class="mt-3.5 text-xs font-semibold text-emerald-900 flex items-center justify-center gap-1.5">
+            <span>📷</span>
+            <span>Scan to open your animated gift</span>
+          </p>
+          <p id="cardFooter" class="mt-1 text-[11px] text-emerald-900/60">
+            With love, Santa’s Little Helper
+          </p>
+        </div>
+
+        <div class="w-full max-w-sm mt-4 flex flex-col gap-2.5">
+          <button id="unwrapBtn" type="button" class="btn-crimson w-full py-3 px-4 rounded-2xl text-sm flex items-center justify-center gap-2">
+            <span class="text-lg">🎁</span>
+            <span>Preview Receiver Experience</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="downloadBtn" type="button" class="btn-gold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+              <span>⬇️</span>
+              <span>Save QR Card</span>
+            </button>
+            <button id="copyLinkBtn" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium bg-emerald-900/80 hover:bg-emerald-800/90 border border-amber-300/25 text-amber-50 transition flex items-center justify-center gap-1.5">
+              <span>🔗</span>
+              <span id="copyBtnLabel">Copy Share Link</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Customizer -->
+      <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="font-display text-xl font-semibold text-amber-100">Customize Your Surprise</h3>
+          <button id="soundToggleBtn" type="button" class="text-xs px-3 py-1.5 rounded-full bg-emerald-950/70 hover:bg-emerald-900 border border-amber-300/25 text-amber-100 flex items-center gap-1.5 transition">
+            <span id="soundIcon">🔔</span>
+            <span id="soundLabel">Chime On</span>
+          </button>
+        </div>
+
+        <!-- QR Mode Switch -->
+        <div class="mb-4">
+          <label class="block text-xs font-medium text-emerald-100/80 mb-2">What Should Scanning Open?</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="modeLinkBtn" class="mode-btn active text-left px-3.5 py-2.5 rounded-xl bg-emerald-950/70 border border-emerald-400/25 transition">
+              <div class="text-xs font-semibold text-amber-100">🔗 Animated Card Link</div>
+              <div class="text-[11px] text-emerald-200/70 mt-0.5">Opens full card with snow, confetti &amp; chime</div>
+            </button>
+            <button type="button" id="modeTextBtn" class="mode-btn text-left px-3.5 py-2.5 rounded-xl bg-emerald-950/70 border border-emerald-400/25 transition">
+              <div class="text-xs font-semibold text-amber-100">💬 Plain Text (Offline)</div>
+              <div class="text-[11px] text-emerald-200/70 mt-0.5">Shows raw text directly in camera app</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Base URL (only in Link Mode) -->
+        <div id="baseUrlGroup" class="mb-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="baseUrlInput" class="text-xs font-medium text-emerald-100/80">Hosted Page URL (for the QR Link)</label>
+            <span id="hostBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-300/30">Set GitHub Pages URL</span>
+          </div>
+          <input id="baseUrlInput" type="url"
+            placeholder="https://yourusername.github.io/christmas-qr/index.html"
+            class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2 text-xs sm:text-sm text-amber-50 placeholder-emerald-200/35" />
+          <p id="hostHint" class="mt-1.5 text-[11px] text-emerald-200/70 leading-snug">
+            Host this single HTML file on GitHub Pages (or Netlify Drop) and paste its <code class="text-amber-200">https://</code> URL above. One hosted page works for every card you create.
+          </p>
+        </div>
+
+        <!-- Presets -->
+        <div class="mb-4">
+          <label class="block text-xs font-medium text-emerald-100/80 mb-2">Pick a Christmas Vibe</label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-preset="warm" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-amber-400/20 border border-amber-300/50 text-amber-100 hover:bg-amber-400/30 transition">
+              ✨ Warm &amp; Sweet
+            </button>
+            <button type="button" data-preset="funny" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 border border-emerald-400/25 text-emerald-100 hover:bg-emerald-900/70 transition">
+              😄 Funny &amp; Light
+            </button>
+            <button type="button" data-preset="short" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 border border-emerald-400/25 text-emerald-100 hover:bg-emerald-900/70 transition">
+              🎄 Short &amp; Cute
+            </button>
+            <button type="button" data-preset="voucher" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 border border-emerald-400/25 text-emerald-100 hover:bg-emerald-900/70 transition">
+              ☕ Gift Voucher
+            </button>
+          </div>
+        </div>
+
+        <!-- Names -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+          <div>
+            <label for="recipientInput" class="block text-xs font-medium text-emerald-100/80 mb-1.5">To (Recipient)</label>
+            <input id="recipientInput" type="text" maxlength="40" value="Someone Special"
+              placeholder="e.g., Bestie, Mom, Team"
+              class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2.5 text-sm text-amber-50 placeholder-emerald-200/40" />
+          </div>
+          <div>
+            <label for="senderInput" class="block text-xs font-medium text-emerald-100/80 mb-1.5">From (Sender)</label>
+            <input id="senderInput" type="text" maxlength="40" value="Santa’s Little Helper"
+              placeholder="Your name"
+              class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2.5 text-sm text-amber-50 placeholder-emerald-200/40" />
+          </div>
+        </div>
+
+        <!-- Message -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="messageInput" class="text-xs font-medium text-emerald-100/80">Surprise Message</label>
+            <span id="charCounter" class="text-[11px] text-amber-200/80 font-mono">0 / 260</span>
+          </div>
+          <textarea id="messageInput" rows="3" maxlength="260"
+            class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2.5 text-sm text-amber-50 placeholder-emerald-200/40 resize-none leading-relaxed"></textarea>
+        </div>
+
+        <!-- Theme & Ornament -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-medium text-emerald-100/80 mb-2">Card &amp; QR Theme</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-theme="evergreen" class="style-swatch active flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:linear-gradient(135deg,#0e4d3a,#c0392b);"></span>
+                <span>Evergreen</span>
+              </button>
+              <button type="button" data-theme="crimson" class="style-swatch flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:linear-gradient(135deg,#a9281d,#d89f2e);"></span>
+                <span>Santa Red</span>
+              </button>
+              <button type="button" data-theme="midnight" class="style-swatch flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:linear-gradient(135deg,#182848,#b8860b);"></span>
+                <span>Midnight</span>
+              </button>
+              <button type="button" data-theme="classic" class="style-swatch flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:#111827;"></span>
+                <span>Classic</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-emerald-100/80 mb-2">Center Ornament</label>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-sticker="🎄" class="sticker-btn active py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Tree">🎄</button>
+              <button type="button" data-sticker="🎁" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Gift">🎁</button>
+              <button type="button" data-sticker="⭐" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Star">⭐</button>
+              <button type="button" data-sticker="❄️" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Snowflake">❄️</button>
+              <button type="button" data-sticker="" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-[11px] font-medium text-emerald-200 transition" title="None">Off</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="rounded-2xl bg-emerald-950/60 border border-amber-300/15 p-3.5 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-emerald-200/60">QR Density</div>
+            <div id="statVersion" class="text-sm font-semibold text-amber-200 mt-0.5">Version —</div>
+          </div>
+          <div class="border-x border-amber-300/15">
+            <div class="text-[10px] uppercase tracking-wider text-emerald-200/60">Payload Size</div>
+            <div id="statBytes" class="text-sm font-semibold text-amber-200 mt-0.5">— bytes</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-emerald-200/60">Error Recovery</div>
+            <div id="statEcc" class="text-sm font-semibold text-emerald-300 mt-0.5">High (30%)</div>
+          </div>
+        </div>
+
+        <p id="fallbackNotice" class="hidden mt-3 text-xs text-amber-200 bg-amber-500/15 border border-amber-300/30 rounded-xl px-3 py-2">
+          The QR library could not load right now. Check your internet connection and refresh to render the scannable image.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULL-SCREEN RECEIVER VIEW (Auto-opens when URL has #s=...) -->
+  <section id="receiverView" class="relative z-10 hidden min-h-[calc(100vh-26px)] flex-col items-center justify-center px-4 py-8">
+    <div class="animate-pop relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300/65" style="background:linear-gradient(160deg,#fffdf7 0%,#f7edd5 100%);color:#132a20;">
+      <!-- Wrapped Stage -->
+      <div id="recvWrapped" class="p-8 sm:p-10 text-center">
+        <div class="gift-bounce text-7xl sm:text-8xl mb-5 select-none">🎁</div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-red-700 mb-1.5">Special Delivery</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-emerald-950">You’ve Got a Christmas Surprise!</h2>
+        <p id="recvForTeaser" class="text-sm text-emerald-900/75 mt-2 mb-6">For Someone Special</p>
+        <button id="recvOpenBtn" type="button" class="btn-crimson px-8 py-3.5 rounded-full text-sm font-semibold">
+          Tap to Unwrap ✨
+        </button>
+      </div>
+
+      <!-- Unwrapped Stage -->
+      <div id="recvUnwrapped" class="hidden p-7 sm:p-9 text-center">
+        <div class="text-4xl mb-2 select-none">🎄✨🎅</div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-red-700 mb-1">Merry Christmas</p>
+        <h2 id="recvRecipient" class="font-display text-2xl sm:text-3xl font-bold text-emerald-950 mb-4">Dear Someone Special,</h2>
+        <div class="rounded-2xl bg-white/90 border border-amber-300/60 p-5 text-left shadow-sm">
+          <p id="recvMessage" class="text-sm sm:text-base leading-relaxed text-emerald-950 whitespace-pre-line"></p>
+        </div>
+        <p id="recvSender" class="mt-5 font-display italic text-lg text-red-800">— Santa’s Little Helper</p>
+        <div class="mt-6 flex flex-wrap justify-center gap-2.5">
+          <button id="recvReplayBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-900 text-amber-50 hover:bg-emerald-800 transition">
+            Wrap Again 🎀
+          </button>
+          <button id="recvMuteBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold border border-emerald-900/25 text-emerald-950 hover:bg-emerald-900/5 transition">
+            🔔 Sound On
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <button id="createOwnBtn" type="button" class="mt-6 text-xs font-medium text-amber-200/85 hover:text-amber-100 underline underline-offset-4 transition">
+      Create your own Christmas Surprise QR Card
+    </button>
+  </section>
+
+  <!-- Preview Modal (used inside Studio Mode) -->
+  <div id="surpriseModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="animate-pop relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300/60" style="background:linear-gradient(160deg,#fffdf7 0%,#f7edd5 100%);color:#132a20;">
+      <button id="closeModalBtn" type="button" aria-label="Close surprise"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-emerald-950/10 hover:bg-emerald-950/20 flex items-center justify-center text-emerald-950 font-bold transition">
+        ✕
+      </button>
+
+      <div id="wrappedStage" class="p-8 text-center">
+        <div class="gift-bounce text-7xl mb-4 select-none">🎁</div>
+        <h2 id="modalTitle" class="font-display text-2xl font-bold text-emerald-950">You’ve Got a Christmas Surprise!</h2>
+        <p class="text-sm text-emerald-900/75 mt-2 mb-6">This is what opens when someone scans your hosted link QR.</p>
+        <button id="openGiftBtn" type="button" class="btn-crimson px-7 py-3 rounded-full text-sm font-semibold">
+          Open Gift ✨
+        </button>
+      </div>
+
+      <div id="unwrappedStage" class="hidden p-7 sm:p-8 text-center">
+        <div class="text-4xl mb-2 select-none">🎄✨🎅</div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-red-700 mb-1">Merry Christmas</p>
+        <h3 id="modalRecipient" class="font-display text-2xl font-bold text-emerald-950 mb-4">Dear Someone Special,</h3>
+        <div class="rounded-2xl bg-white/85 border border-amber-300/60 p-4 text-left shadow-sm">
+          <p id="modalMessage" class="text-sm leading-relaxed text-emerald-950 whitespace-pre-line"></p>
+        </div>
+        <p id="modalSender" class="mt-4 font-display italic text-base text-red-800">— Santa’s Little Helper</p>
+        <div class="mt-5 flex justify-center gap-2.5">
+          <button id="reWrapBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-900 text-amber-50 hover:bg-emerald-800 transition">
+            Wrap Again 🎀
+          </button>
+          <button id="doneModalBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold border border-emerald-900/25 text-emerald-950 hover:bg-emerald-900/5 transition">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast bg-emerald-950 border border-amber-300/50 text-amber-50 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-xl">
+    Saved!
+  </div>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        warm: "May your home be filled with warm lights, good food, loud laughter, and quiet peace tonight. Wishing you a joyful Christmas and a bright, healthy 2027 ahead!",
+        funny: "Santa checked your list twice and decided you’re allowed extra lechon, zero stress, and at least one guilt-free nap this Christmas. Enjoy the holidays!",
+        short: "Sending you a pocket-sized Christmas hug, a cup of hot cocoa, and all the best wishes for a sparkling holiday season!",
+        voucher: "MERRY CHRISTMAS VOUCHER! Redeem this card for 1 free coffee or holiday treat on me—no expiration date!"
+      };
+
+      const THEMES = {
+        evergreen: { fg: "#0d4a36", eyeOuter: "#b82d22", eyeInner: "#0d4a36", cardBg: "#ffffff", bgCss: "radial-gradient(circle at 20% 10%, #1a4b3a 0%, #0d2b22 45%, #071913 100%)" },
+        crimson:   { fg: "#9e2319", eyeOuter: "#c48a1d", eyeInner: "#9e2319", cardBg: "#ffffff", bgCss: "radial-gradient(circle at 20% 10%, #5c1914 0%, #3a0f0c 50%, #1e0706 100%)" },
+        midnight:  { fg: "#162a4a", eyeOuter: "#b8860b", eyeInner: "#162a4a", cardBg: "#ffffff", bgCss: "radial-gradient(circle at 20% 10%, #1c355e 0%, #0f1f3a 50%, #081020 100%)" },
+        classic:   { fg: "#111827", eyeOuter: "#111827", eyeInner: "#111827", cardBg: "#ffffff", bgCss: "radial-gradient(circle at 20% 10%, #263140 0%, #151c26 50%, #0b0f14 100%)" }
+      };
+
+      const PLACEHOLDER_HOST = "https://yourusername.github.io/christmas-qr/";
+
+      // URL-safe UTF-8 Base64 helpers (safe for emojis!)
+      function encodeSharePayload(obj) {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) {
+          bin += String.fromCharCode(bytes[i]);
+        }
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function decodeSharePayload(b64url) {
+        let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        const json = new TextDecoder().decode(bytes);
+        return JSON.parse(json);
+      }
+
+      function getDefaultBaseUrl() {
+        const href = window.location.href || "";
+        if (href.startsWith("http://") || href.startsWith("https://")) {
+          return href.split("#")[0].split("?")[0];
+        }
+        return "";
+      }
+
+      const state = {
+        mode: "link", // "link" | "text"
+        baseUrl: getDefaultBaseUrl(),
+        recipient: "Someone Special",
+        sender: "Santa’s Little Helper",
+        message: PRESETS.warm,
+        theme: "evergreen",
+        sticker: "🎄",
+        soundOn: true,
+        qrReady: false
+      };
+
+      // Views
+      const studioView = document.getElementById("studioView");
+      const receiverView = document.getElementById("receiverView");
+
+      // Studio DOM
+      const modeLinkBtn = document.getElementById("modeLinkBtn");
+      const modeTextBtn = document.getElementById("modeTextBtn");
+      const baseUrlGroup = document.getElementById("baseUrlGroup");
+      const baseUrlInput = document.getElementById("baseUrlInput");
+      const hostBadge = document.getElementById("hostBadge");
+      const cardScanHint = document.getElementById("cardScanHint");
+      const copyBtnLabel = document.getElementById("copyBtnLabel");
+
+      const recipientInput = document.getElementById("recipientInput");
+      const senderInput = document.getElementById("senderInput");
+      const messageInput = document.getElementById("messageInput");
+      const charCounter = document.getElementById("charCounter");
+      const cardRecipientLine = document.getElementById("cardRecipientLine");
+      const cardFooter = document.getElementById("cardFooter");
+      const qrCanvas = document.getElementById("qrCanvas");
+      const statVersion = document.getElementById("statVersion");
+      const statBytes = document.getElementById("statBytes");
+      const statEcc = document.getElementById("statEcc");
+      const fallbackNotice = document.getElementById("fallbackNotice");
+      const unwrapBtn = document.getElementById("unwrapBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const copyLinkBtn = document.getElementById("copyLinkBtn");
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
+      const soundIcon = document.getElementById("soundIcon");
+      const soundLabel = document.getElementById("soundLabel");
+
+      // Modal DOM
+      const surpriseModal = document.getElementById("surpriseModal");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      const wrappedStage = document.getElementById("wrappedStage");
+      const unwrappedStage = document.getElementById("unwrappedStage");
+      const openGiftBtn = document.getElementById("openGiftBtn");
+      const reWrapBtn = document.getElementById("reWrapBtn");
+      const doneModalBtn = document.getElementById("doneModalBtn");
+      const modalRecipient = document.getElementById("modalRecipient");
+      const modalMessage = document.getElementById("modalMessage");
+      const modalSender = document.getElementById("modalSender");
+
+      // Receiver DOM
+      const recvWrapped = document.getElementById("recvWrapped");
+      const recvUnwrapped = document.getElementById("recvUnwrapped");
+      const recvForTeaser = document.getElementById("recvForTeaser");
+      const recvOpenBtn = document.getElementById("recvOpenBtn");
+      const recvRecipient = document.getElementById("recvRecipient");
+      const recvMessage = document.getElementById("recvMessage");
+      const recvSender = document.getElementById("recvSender");
+      const recvReplayBtn = document.getElementById("recvReplayBtn");
+      const recvMuteBtn = document.getElementById("recvMuteBtn");
+      const createOwnBtn = document.getElementById("createOwnBtn");
+
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
+      }
+
+      function applyBackgroundTheme(themeKey) {
+        const t = THEMES[themeKey] || THEMES.evergreen;
+        document.body.style.background = t.bgCss;
+      }
+
+      function buildShareUrl() {
+        const cleanBase = (state.baseUrl.trim() || PLACEHOLDER_HOST).split("#")[0];
+        const hash = encodeSharePayload({
+          t: state.recipient.trim() || "Someone Special",
+          f: state.sender.trim() || "Santa’s Little Helper",
+          m: state.message.trim() || "Merry Christmas!",
+          c: state.theme
+        });
+        return `${cleanBase}#s=${hash}`;
+      }
+
+      function buildPlainText() {
+        const to = state.recipient.trim() || "Friend";
+        const from = state.sender.trim() || "Secret Santa";
+        const msg = state.message.trim() || "Merry Christmas!";
+        return `🎄 MERRY CHRISTMAS, ${to}! ✨\n\n${msg}\n\n— ${from} 🎁`;
+      }
+
+      function getEncodedPayload() {
+        return state.mode === "link" ? buildShareUrl() : buildPlainText();
+      }
+
+      function byteLengthUtf8(str) {
+        try { return new TextEncoder().encode(str).length; } catch (e) { return str.length; }
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function isFinderModule(r, c, count) {
+        return (r < 7 && c < 7) || (r < 7 && c >= count - 7) || (r >= count - 7 && c < 7);
+      }
+
+      function drawFinderEye(ctx, x, y, cellSize, outerColor, innerColor) {
+        ctx.fillStyle = outerColor;
+        roundRect(ctx, x, y, cellSize * 7, cellSize * 7, cellSize * 1.6);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        roundRect(ctx, x + cellSize, y + cellSize, cellSize * 5, cellSize * 5, cellSize * 1.0);
+        ctx.fill();
+        ctx.fillStyle = innerColor;
+        roundRect(ctx, x + cellSize * 2, y + cellSize * 2, cellSize * 3, cellSize * 3, cellSize * 0.7);
+        ctx.fill();
+      }
+
+      function updateHostBadge() {
+        const val = state.baseUrl.trim();
+        if (val.startsWith("http://") || val.startsWith("https://")) {
+          hostBadge.textContent = "Ready to Scan";
+          hostBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35";
+        } else {
+          hostBadge.textContent = "Paste Hosted URL";
+          hostBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-300/30";
+        }
+      }
+
+      function renderQR() {
+        applyBackgroundTheme(state.theme);
+        updateHostBadge();
+
+        const payload = getEncodedPayload();
+        const bytes = byteLengthUtf8(payload);
+        statBytes.textContent = `${bytes} bytes`;
+        charCounter.textContent = `${messageInput.value.length} / 260`;
+
+        const to = state.recipient.trim() || "Someone Special";
+        const from = state.sender.trim() || "Santa’s Little Helper";
+        cardRecipientLine.textContent = `For: ${to}`;
+        cardFooter.textContent = `With love, ${from}`;
+        cardScanHint.innerHTML = state.mode === "link"
+          ? "<span>📷</span><span>Scan to open your animated gift</span>"
+          : "<span>📷</span><span>Scan to read the Christmas note</span>";
+        copyBtnLabel.textContent = state.mode === "link" ? "Copy Share Link" : "Copy Message";
+
+        if (typeof window.qrcode !== "function") {
+          state.qrReady = false;
+          fallbackNotice.classList.remove("hidden");
+          statVersion.textContent = "Offline";
+          statEcc.textContent = "—";
+          const ctx = qrCanvas.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
+          ctx.fillStyle = "#0d4a36";
+          ctx.font = "600 18px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("QR preview unavailable", qrCanvas.width / 2, qrCanvas.height / 2 - 8);
+          ctx.font = "400 13px Inter, sans-serif";
+          ctx.fillStyle = "#527064";
+          ctx.fillText("Check connection to load QR generator", qrCanvas.width / 2, qrCanvas.height / 2 + 18);
+          return;
+        }
+        fallbackNotice.classList.add("hidden");
+
+        let qr;
+        let eccUsed = "H";
+        try {
+          if (typeof TextEncoder === "function") {
+            window.qrcode.stringToBytes = (str) => Array.from(new TextEncoder().encode(str));
+          } else if (window.qrcode.stringToBytesFuncs && window.qrcode.stringToBytesFuncs["UTF-8"]) {
+            window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs["UTF-8"];
+          }
+          qr = window.qrcode(0, "H");
+          qr.addData(payload, "Byte");
+          qr.make();
+        } catch (err) {
+          eccUsed = "M";
+          qr = window.qrcode(0, "M");
+          qr.addData(payload, "Byte");
+          qr.make();
+        }
+
+        state.qrReady = true;
+        statEcc.textContent = eccUsed === "H" ? "High (30%)" : "Medium (15%)";
+        const count = qr.getModuleCount();
+        const version = Math.max(1, Math.round((count - 17) / 4));
+        statVersion.textContent = `Version ${version}`;
+
+        const size = 640;
+        qrCanvas.width = size;
+        qrCanvas.height = size;
+        const ctx = qrCanvas.getContext("2d");
+        const theme = THEMES[state.theme] || THEMES.evergreen;
+
+        ctx.fillStyle = theme.cardBg;
+        ctx.fillRect(0, 0, size, size);
+
+        const quietModules = 3;
+        const totalModules = count + quietModules * 2;
+        const cell = size / totalModules;
+        const offset = quietModules * cell;
+        const hasSticker = Boolean(state.sticker);
+        const centerRadius = count * 0.125;
+        const mid = (count - 1) / 2;
+
+        ctx.fillStyle = theme.fg;
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (isFinderModule(r, c, count)) continue;
+            if (!qr.isDark(r, c)) continue;
+            if (hasSticker) {
+              const dr = r - mid;
+              const dc = c - mid;
+              if (Math.sqrt(dr * dr + dc * dc) < centerRadius) continue;
+            }
+            const x = offset + c * cell;
+            const y = offset + r * cell;
+            const pad = cell * 0.08;
+            roundRect(ctx, x + pad, y + pad, cell - pad * 2, cell - pad * 2, cell * 0.32);
+            ctx.fill();
+          }
+        }
+
+        drawFinderEye(ctx, offset, offset, cell, theme.eyeOuter, theme.eyeInner);
+        drawFinderEye(ctx, offset + (count - 7) * cell, offset, cell, theme.eyeOuter, theme.eyeInner);
+        drawFinderEye(ctx, offset, offset + (count - 7) * cell, cell, theme.eyeOuter, theme.eyeInner);
+
+        if (hasSticker) {
+          const cx = size / 2;
+          const cy = size / 2;
+          const badgeR = cell * centerRadius * 0.92;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
+          ctx.fillStyle = "#fffdf7";
+          ctx.fill();
+          ctx.lineWidth = Math.max(3, cell * 0.32);
+          ctx.strokeStyle = theme.eyeOuter;
+          ctx.stroke();
+
+          ctx.font = `${Math.round(badgeR * 1.15)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.sticker, cx, cy + badgeR * 0.06);
+          ctx.restore();
+        }
+      }
+
+      function playChristmasChime() {
+        if (!state.soundOn) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const notes = [
+            { f: 659.25, t: 0.0, d: 0.16 },
+            { f: 659.25, t: 0.18, d: 0.16 },
+            { f: 659.25, t: 0.36, d: 0.28 },
+            { f: 783.99, t: 0.66, d: 0.18 },
+            { f: 523.25, t: 0.86, d: 0.18 },
+            { f: 587.33, t: 1.06, d: 0.18 },
+            { f: 659.25, t: 1.26, d: 0.42 }
+          ];
+          const now = ctx.currentTime;
+          notes.forEach((n) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(n.f, now + n.t);
+            gain.gain.setValueAtTime(0.0001, now + n.t);
+            gain.gain.exponentialRampToValueAtTime(0.11, now + n.t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.t);
+            osc.stop(now + n.t + n.d + 0.02);
+          });
+        } catch (e) {}
+      }
+
+      function fireConfetti() {
+        if (typeof window.confetti === "function") {
+          window.confetti({
+            particleCount: 95,
+            spread: 75,
+            origin: { y: 0.6 },
+            colors: ["#f4c95d", "#e04f3e", "#1c7c54", "#fffaf0"]
+          });
+        }
+      }
+
+      function downloadCardPNG() {
+        if (!state.qrReady) {
+          showToast("QR code isn’t loaded yet—check your connection and refresh.");
+          return;
+        }
+        const w = 720, h = 940;
+        const exportCanvas = document.createElement("canvas");
+        exportCanvas.width = w;
+        exportCanvas.height = h;
+        const ctx = exportCanvas.getContext("2d");
+
+        const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, "#123f30");
+        bgGrad.addColorStop(1, "#081d16");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = "#fffcf4";
+        roundRect(ctx, 48, 48, w - 96, h - 96, 36);
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#d9a441";
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#b82d22";
+        ctx.font = "600 20px Inter, sans-serif";
+        ctx.fillText("SPECIAL CHRISTMAS DELIVERY", w / 2, 128);
+
+        ctx.fillStyle = "#0e3b2c";
+        ctx.font = "700 48px Georgia, serif";
+        ctx.fillText("Merry Christmas!", w / 2, 186);
+
+        const to = state.recipient.trim() || "Someone Special";
+        ctx.fillStyle = "#315748";
+        ctx.font = "500 24px Inter, sans-serif";
+        ctx.fillText(`For: ${to}`, w / 2, 228);
+
+        const qrBoxSize = 480;
+        const qrX = (w - qrBoxSize) / 2;
+        const qrY = 266;
+        ctx.fillStyle = "#ffffff";
+        roundRect(ctx, qrX - 16, qrY - 16, qrBoxSize + 32, qrBoxSize + 32, 26);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#edd9a8";
+        ctx.stroke();
+        ctx.drawImage(qrCanvas, qrX, qrY, qrBoxSize, qrBoxSize);
+
+        ctx.fillStyle = "#0e3b2c";
+        ctx.font = "600 23px Inter, sans-serif";
+        ctx.fillText(state.mode === "link" ? "Scan to open your animated gift" : "Scan to read your Christmas note", w / 2, 804);
+
+        const from = state.sender.trim() || "Santa’s Little Helper";
+        ctx.fillStyle = "#6c7f76";
+        ctx.font = "italic 22px Georgia, serif";
+        ctx.fillText(`With love, ${from}`, w / 2, 848);
+
+        const link = document.createElement("a");
+        const safeName = to.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "surprise";
+        link.download = `christmas-qr-${safeName}.png`;
+        link.href = exportCanvas.toDataURL("image/png");
+        link.click();
+        showToast("Christmas QR Card saved as PNG! 🎄");
+      }
+
+      function copyPayload() {
+        const text = getEncodedPayload();
+        const doneMsg = state.mode === "link" ? "Shareable card link copied! 🔗" : "Surprise message copied! 📋";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(doneMsg), () => fallbackCopy(text, doneMsg));
+        } else {
+          fallbackCopy(text, doneMsg);
+        }
+      }
+
+      function fallbackCopy(text, doneMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(doneMsg); } catch (e) { showToast("Could not copy automatically."); }
+        document.body.removeChild(ta);
+      }
+
+      function openPreviewModal() {
+        const to = state.recipient.trim() || "Friend";
+        const from = state.sender.trim() || "Secret Santa";
+        modalRecipient.textContent = `Dear ${to},`;
+        modalMessage.textContent = state.message.trim() || "Merry Christmas!";
+        modalSender.textContent = `— ${from}`;
+        wrappedStage.classList.remove("hidden");
+        unwrappedStage.classList.add("hidden");
+        surpriseModal.classList.remove("hidden");
+        surpriseModal.classList.add("flex");
+      }
+
+      function closePreviewModal() {
+        surpriseModal.classList.add("hidden");
+        surpriseModal.classList.remove("flex");
+      }
+
+      function enterReceiverMode(data) {
+        studioView.classList.add("hidden");
+        receiverView.classList.remove("hidden");
+        receiverView.classList.add("flex");
+        const to = data.t || "Someone Special";
+        const from = data.f || "Santa’s Little Helper";
+        const msg = data.m || "Merry Christmas!";
+        const themeKey = THEMES[data.c] ? data.c : "evergreen";
+        applyBackgroundTheme(themeKey);
+
+        recvForTeaser.textContent = `For: ${to}`;
+        recvRecipient.textContent = `Dear ${to},`;
+        recvMessage.textContent = msg;
+        recvSender.textContent = `— ${from}`;
+        recvWrapped.classList.remove("hidden");
+        recvUnwrapped.classList.add("hidden");
+      }
+
+      function enterStudioMode() {
+        receiverView.classList.add("hidden");
+        receiverView.classList.remove("flex");
+        studioView.classList.remove("hidden");
+        if (window.location.hash && window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        renderQR();
+      }
+
+      // Wire events
+      modeLinkBtn.addEventListener("click", () => {
+        state.mode = "link";
+        modeLinkBtn.classList.add("active");
+        modeTextBtn.classList.remove("active");
+        baseUrlGroup.classList.remove("hidden");
+        renderQR();
+      });
+
+      modeTextBtn.addEventListener("click", () => {
+        state.mode = "text";
+        modeTextBtn.classList.add("active");
+        modeLinkBtn.classList.remove("active");
+        baseUrlGroup.classList.add("hidden");
+        renderQR();
+      });
+
+      baseUrlInput.addEventListener("input", (e) => {
+        state.baseUrl = e.target.value;
+        renderQR();
+      });
+
+      recipientInput.addEventListener("input", (e) => { state.recipient = e.target.value; renderQR(); });
+      senderInput.addEventListener("input", (e) => { state.sender = e.target.value; renderQR(); });
+      messageInput.addEventListener("input", (e) => { state.message = e.target.value; renderQR(); });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-preset");
+          if (PRESETS[key]) {
+            state.message = PRESETS[key];
+            messageInput.value = PRESETS[key];
+            document.querySelectorAll(".preset-btn").forEach((b) => {
+              b.classList.remove("bg-amber-400/20", "border-amber-300/50", "text-amber-100");
+              b.classList.add("bg-emerald-950/60", "border-emerald-400/25", "text-emerald-100");
+            });
+            btn.classList.remove("bg-emerald-950/60", "border-emerald-400/25", "text-emerald-100");
+            btn.classList.add("bg-amber-400/20", "border-amber-300/50", "text-amber-100");
+            renderQR();
+          }
+        });
+      });
+
+      document.querySelectorAll(".style-swatch").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.theme = btn.getAttribute("data-theme");
+          document.querySelectorAll(".style-swatch").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderQR();
+        });
+      });
+
+      document.querySelectorAll(".sticker-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.sticker = btn.getAttribute("data-sticker") || "";
+          document.querySelectorAll(".sticker-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderQR();
+        });
+      });
+
+      soundToggleBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        soundIcon.textContent = state.soundOn ? "🔔" : "🔕";
+        soundLabel.textContent = state.soundOn ? "Chime On" : "Muted";
+        recvMuteBtn.textContent = state.soundOn ? "🔔 Sound On" : "🔕 Muted";
+        if (state.soundOn) playChristmasChime();
+      });
+
+      unwrapBtn.addEventListener("click", openPreviewModal);
+      downloadBtn.addEventListener("click", downloadCardPNG);
+      copyLinkBtn.addEventListener("click", copyPayload);
+
+      openGiftBtn.addEventListener("click", () => {
+        wrappedStage.classList.add("hidden");
+        unwrappedStage.classList.remove("hidden");
+        fireConfetti();
+        playChristmasChime();
+      });
+      reWrapBtn.addEventListener("click", () => {
+        unwrappedStage.classList.add("hidden");
+        wrappedStage.classList.remove("hidden");
+      });
+      closeModalBtn.addEventListener("click", closePreviewModal);
+      doneModalBtn.addEventListener("click", closePreviewModal);
+      surpriseModal.addEventListener("click", (e) => { if (e.target === surpriseModal) closePreviewModal(); });
+
+      // Receiver actions
+      recvOpenBtn.addEventListener("click", () => {
+        recvWrapped.classList.add("hidden");
+        recvUnwrapped.classList.remove("hidden");
+        fireConfetti();
+        playChristmasChime();
+      });
+      recvReplayBtn.addEventListener("click", () => {
+        recvUnwrapped.classList.add("hidden");
+        recvWrapped.classList.remove("hidden");
+      });
+      recvMuteBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        recvMuteBtn.textContent = state.soundOn ? "🔔 Sound On" : "🔕 Muted";
+        soundIcon.textContent = state.soundOn ? "🔔" : "🔕";
+        soundLabel.textContent = state.soundOn ? "Chime On" : "Muted";
+        if (state.soundOn) playChristmasChime();
+      });
+      createOwnBtn.addEventListener("click", enterStudioMode);
+
+      // Snow
+      const snowCanvas = document.getElementById("snowCanvas");
+      const snowCtx = snowCanvas.getContext("2d");
+      let flakes = [];
+      let snowAnimId = null;
+
+      function resizeSnow() {
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+      }
+      function initSnow() {
+        resizeSnow();
+        const count = Math.min(70, Math.floor(window.innerWidth / 18));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          r: Math.random() * 2.4 + 0.9,
+          d: Math.random() * 0.75 + 0.35,
+          drift: Math.random() * 0.5 - 0.25,
+          alpha: Math.random() * 0.5 + 0.25
+        }));
+      }
+      function drawSnow() {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        flakes.forEach((f) => {
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = `rgba(255, 250, 240, ${f.alpha})`;
+          snowCtx.fill();
+          f.y += f.d;
+          f.x += f.drift + Math.sin(f.y * 0.015) * 0.22;
+          if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
+          if (f.x > snowCanvas.width + 6) f.x = -6;
+          if (f.x < -6) f.x = snowCanvas.width + 6;
+        });
+        snowAnimId = window.requestAnimationFrame(drawSnow);
+      }
+      window.addEventListener("resize", resizeSnow);
+
+      // Boot: detect #s=... share hash
+      messageInput.value = state.message;
+      baseUrlInput.value = state.baseUrl;
+      initSnow();
+      if (snowAnimId) window.cancelAnimationFrame(snowAnimId);
+      drawSnow();
+
+      const hash = window.location.hash || "";
+      const match = hash.match(/[#&]s=([A-Za-z0-9\-_]+)/);
+      if (match && match[1]) {
+        try {
+          const decoded = decodeSharePayload(match[1]);
+          if (decoded && typeof decoded === "object") {
+            enterReceiverMode(decoded);
+            return;
+          }
+        } catch (e) {
+          // Invalid hash falls back cleanly to Studio Mode
+        }
+      }
+      renderQR();
+    })();
+  </script>
+</body>
+</html>

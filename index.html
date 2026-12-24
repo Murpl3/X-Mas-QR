@@ -406,7 +406,13 @@
         <div class="rounded-2xl bg-white/90 border border-amber-300/60 p-5 text-left shadow-sm">
           <p id="recvMessage" class="text-sm sm:text-base leading-relaxed text-emerald-950 whitespace-pre-line"></p>
         </div>
-        <p id="recvSender" class="mt-5 font-display italic text-lg text-red-800">— Santa’s Little Helper</p>
+                <!-- Sweet Treats Row -->
+        <div class="mt-4 inline-flex items-center gap-3 px-4 py-2 rounded-full bg-amber-100/75 border border-amber-300/60 shadow-sm">
+          <span class="text-2xl leading-none not-italic" role="img" aria-label="Bouquet">💐</span>
+          <span class="text-xs font-medium text-amber-800/60">+</span>
+          <span class="text-2xl leading-none not-italic" role="img" aria-label="Chocolates">🍫</span>
+        </div>
+        <p id="recvSender" class="mt-4 font-display text-lg text-red-800"><span class="italic">— Santa’s Little Helper</span></p>
         <div class="mt-6 flex flex-wrap justify-center gap-2.5">
           <button id="recvReplayBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-900 text-amber-50 hover:bg-emerald-800 transition">
             Wrap Again 🎀
@@ -418,9 +424,7 @@
       </div>
     </div>
 
-    <button id="createOwnBtn" type="button" class="mt-6 text-xs font-medium text-amber-200/85 hover:text-amber-100 underline underline-offset-4 transition">
-      Create your own Christmas Surprise QR Card
-    </button>
+
   </section>
 
   <!-- Preview Modal (used inside Studio Mode) -->
@@ -447,7 +451,13 @@
         <div class="rounded-2xl bg-white/85 border border-amber-300/60 p-4 text-left shadow-sm">
           <p id="modalMessage" class="text-sm leading-relaxed text-emerald-950 whitespace-pre-line"></p>
         </div>
-        <p id="modalSender" class="mt-4 font-display italic text-base text-red-800">— Santa’s Little Helper</p>
+                <!-- Sweet Treats Row -->
+        <div class="mt-3.5 inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-amber-100/75 border border-amber-300/60 shadow-sm">
+          <span class="text-2xl leading-none not-italic" role="img" aria-label="Bouquet">💐</span>
+          <span class="text-xs font-medium text-amber-800/60">+</span>
+          <span class="text-2xl leading-none not-italic" role="img" aria-label="Chocolates">🍫</span>
+        </div>
+        <p id="modalSender" class="mt-3.5 font-display text-base text-red-800"><span class="italic">— Santa’s Little Helper</span></p>
         <div class="mt-5 flex justify-center gap-2.5">
           <button id="reWrapBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-900 text-amber-50 hover:bg-emerald-800 transition">
             Wrap Again 🎀
@@ -579,7 +589,6 @@
       const recvSender = document.getElementById("recvSender");
       const recvReplayBtn = document.getElementById("recvReplayBtn");
       const recvMuteBtn = document.getElementById("recvMuteBtn");
-      const createOwnBtn = document.getElementById("createOwnBtn");
 
       const toastEl = document.getElementById("toast");
       let toastTimer = null;
@@ -910,12 +919,30 @@
         document.body.removeChild(ta);
       }
 
+      function renderSenderLine(el, text) {
+        // Wrap emojis in not-italic spans so italic font only slants letters
+        el.innerHTML = "";
+        const formatted = `— ${text}`;
+        const parts = formatted.split(/(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu);
+        parts.forEach((part) => {
+          if (!part) return;
+          const span = document.createElement("span");
+          if (/\p{Extended_Pictographic}/u.test(part)) {
+            span.className = "not-italic inline-block align-middle";
+          } else {
+            span.className = "italic";
+          }
+          span.textContent = part;
+          el.appendChild(span);
+        });
+      }
+
       function openPreviewModal() {
         const to = state.recipient.trim() || "Friend";
         const from = state.sender.trim() || "Secret Santa";
         modalRecipient.textContent = `Dear ${to},`;
         modalMessage.textContent = state.message.trim() || "Merry Christmas!";
-        modalSender.textContent = `— ${from}`;
+        renderSenderLine(modalSender, from);
         wrappedStage.classList.remove("hidden");
         unwrappedStage.classList.add("hidden");
         surpriseModal.classList.remove("hidden");
@@ -940,20 +967,11 @@
         recvForTeaser.textContent = `For: ${to}`;
         recvRecipient.textContent = `Dear ${to},`;
         recvMessage.textContent = msg;
-        recvSender.textContent = `— ${from}`;
+        renderSenderLine(recvSender, from);
         recvWrapped.classList.remove("hidden");
         recvUnwrapped.classList.add("hidden");
       }
 
-      function enterStudioMode() {
-        receiverView.classList.add("hidden");
-        receiverView.classList.remove("flex");
-        studioView.classList.remove("hidden");
-        if (window.location.hash && window.history && window.history.replaceState) {
-          window.history.replaceState(null, "", window.location.pathname + window.location.search);
-        }
-        renderQR();
-      }
 
       // Wire events
       modeLinkBtn.addEventListener("click", () => {
@@ -1060,7 +1078,6 @@
         soundLabel.textContent = state.soundOn ? "Chime On" : "Muted";
         if (state.soundOn) playChristmasChime();
       });
-      createOwnBtn.addEventListener("click", enterStudioMode);
 
       // Snow
       const snowCanvas = document.getElementById("snowCanvas");

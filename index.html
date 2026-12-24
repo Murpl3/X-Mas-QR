@@ -920,14 +920,16 @@
       }
 
       function renderSenderLine(el, text) {
-        // Wrap emojis in not-italic spans so italic font only slants letters
+        // Wrap emojis in not-italic spans using Safari-safe surrogate/symbol ranges
         el.innerHTML = "";
-        const formatted = `— ${text}`;
-        const parts = formatted.split(/(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu);
-        parts.forEach((part) => {
+        const formatted = "— " + text;
+        const emojiRe = /([\uD800-\uDBFF][\uDC00-\uDFFF](?:\uFE0F|\u200D[\uD800-\uDBFF][\uDC00-\uDFFF])*|[\u2600-\u27BF]\uFE0F?)/g;
+        const isEmoji = /^([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF])/;
+        const parts = formatted.split(emojiRe);
+        parts.forEach(function (part) {
           if (!part) return;
           const span = document.createElement("span");
-          if (/\p{Extended_Pictographic}/u.test(part)) {
+          if (isEmoji.test(part)) {
             span.className = "not-italic inline-block align-middle";
           } else {
             span.className = "italic";

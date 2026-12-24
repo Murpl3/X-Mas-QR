@@ -1,0 +1,392 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Surprise QR Card</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b241c;
+      --gold: #f4c95d;
+      --crimson: #c0392b;
+      --cream: #fffaf0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #1a4b3a 0%, #0d2b22 45%, #071913 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .lights-bar {
+      position: relative;
+      height: 26px;
+      overflow: hidden;
+      z-index: 2;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding-top: 2px;
+    }
+
+    .lights-wire {
+      position: absolute;
+      top: 0;
+      left: -2%;
+      width: 104%;
+      height: 14px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 0 0 50% 50%;
+      pointer-events: none;
+    }
+
+    .bulb {
+      width: 9px;
+      height: 13px;
+      border-radius: 50% 50% 55% 55%;
+      margin-top: 7px;
+      animation: twinkle 2.2s infinite ease-in-out;
+    }
+    .bulb:nth-child(odd) { animation-delay: 0.7s; }
+    .bulb:nth-child(3n) { animation-delay: 1.3s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.95; transform: scale(1); filter: brightness(1.15); }
+      50% { opacity: 0.48; transform: scale(0.92); filter: brightness(0.75); }
+    }
+
+    .glass-panel {
+      background: rgba(15, 42, 33, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(244, 201, 93, 0.22);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.38);
+    }
+
+    .qr-card-frame {
+      background: linear-gradient(155deg, #fffdf7 0%, #f9f2e1 100%);
+      color: #152b22;
+      border: 2px solid rgba(244, 201, 93, 0.65);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.42), 0 0 0 6px rgba(255, 250, 240, 0.08);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f6d36b 0%, #d89f2e 100%);
+      color: #1a1a0f;
+      font-weight: 600;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 6px 20px rgba(216, 159, 46, 0.35);
+    }
+    .btn-gold:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #d84336 0%, #a9281d 100%);
+      color: #fffaf0;
+      font-weight: 600;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 6px 20px rgba(192, 57, 43, 0.35);
+    }
+    .btn-crimson:hover { transform: translateY(-1px); filter: brightness(1.07); }
+
+    .style-swatch.active, .mode-btn.active {
+      border-color: #f4c95d;
+      box-shadow: 0 0 0 2px rgba(244, 201, 93, 0.28);
+      background: rgba(244, 201, 93, 0.14);
+    }
+
+    .sticker-btn.active {
+      background: rgba(244, 201, 93, 0.22);
+      border-color: #f4c95d;
+      transform: scale(1.06);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.38s cubic-bezier(0.2, 0.85, 0.3, 1.1) forwards;
+    }
+
+    @keyframes giftBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-7px) rotate(-3deg); }
+      75% { transform: translateY(-7px) rotate(3deg); }
+    }
+    .gift-bounce {
+      animation: giftBounce 2.2s infinite ease-in-out;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      opacity: 0;
+      transition: all 0.28s ease;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Twinkling Holiday Lights -->
+  <div class="lights-bar" aria-hidden="true">
+    <div class="lights-wire"></div>
+    <span class="bulb" style="background:#ff6b6b;box-shadow:0 0 12px #ff6b6b;"></span>
+    <span class="bulb" style="background:#f4c95d;box-shadow:0 0 12px #f4c95d;"></span>
+    <span class="bulb" style="background:#5eead4;box-shadow:0 0 12px #5eead4;"></span>
+    <span class="bulb" style="background:#fff3c4;box-shadow:0 0 12px #fff3c4;"></span>
+    <span class="bulb" style="background:#ff6b6b;box-shadow:0 0 12px #ff6b6b;"></span>
+    <span class="bulb" style="background:#f4c95d;box-shadow:0 0 12px #f4c95d;"></span>
+    <span class="bulb" style="background:#5eead4;box-shadow:0 0 12px #5eead4;"></span>
+    <span class="bulb" style="background:#fff3c4;box-shadow:0 0 12px #fff3c4;"></span>
+    <span class="bulb" style="background:#ff6b6b;box-shadow:0 0 12px #ff6b6b;"></span>
+    <span class="bulb" style="background:#f4c95d;box-shadow:0 0 12px #f4c95d;"></span>
+    <span class="bulb" style="background:#5eead4;box-shadow:0 0 12px #5eead4;"></span>
+    <span class="bulb" style="background:#fff3c4;box-shadow:0 0 12px #fff3c4;"></span>
+  </div>
+
+  <!-- STUDIO VIEW (Creator Mode) -->
+  <main id="studioView" class="relative z-10 max-w-5xl mx-auto px-4 pb-12 pt-3">
+    <header class="text-center mb-7">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-amber-300/30 bg-emerald-950/60 text-amber-200 text-xs font-medium tracking-wider uppercase mb-3">
+        <span>✨</span>
+        <span>Shareable Link &amp; QR Edition • 2026</span>
+      </div>
+      <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-amber-50">
+        Christmas Surprise <span class="text-amber-300 italic">QR Card</span>
+      </h1>
+      <p class="mt-2.5 text-sm sm:text-base text-emerald-100/80 max-w-2xl mx-auto">
+        Encode your message right inside a shareable URL hash so scanning the QR opens the animated Christmas card on iPhone and Android—or switch to plain text for offline scanning.
+      </p>
+    </header>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: QR Card Preview -->
+      <div class="lg:col-span-5 flex flex-col items-center">
+        <div class="qr-card-frame rounded-3xl p-5 sm:p-6 w-full max-w-sm text-center relative overflow-hidden">
+          <div class="absolute top-2.5 left-3.5 text-base opacity-80 select-none" aria-hidden="true">🌿</div>
+          <div class="absolute top-2.5 right-3.5 text-base opacity-80 select-none" aria-hidden="true">🌿</div>
+
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-red-700 mb-1">
+            Special Delivery
+          </p>
+          <h2 class="font-display text-2xl font-bold text-emerald-950 leading-tight">
+            Merry Christmas!
+          </h2>
+          <p id="cardRecipientLine" class="text-xs font-medium text-emerald-900/70 mt-0.5 mb-4">
+            For: Someone Special
+          </p>
+
+          <div class="mx-auto inline-flex items-center justify-center p-2 rounded-2xl bg-white shadow-inner border border-amber-200/80 max-w-full">
+            <canvas id="qrCanvas" width="320" height="320" class="w-60 h-60 sm:w-64 sm:h-64 max-w-full h-auto block rounded-xl"></canvas>
+          </div>
+
+          <p id="cardScanHint" class="mt-3.5 text-xs font-semibold text-emerald-900 flex items-center justify-center gap-1.5">
+            <span>📷</span>
+            <span>Scan to open your animated gift</span>
+          </p>
+          <p id="cardFooter" class="mt-1 text-[11px] text-emerald-900/60">
+            With love, Santa’s Little Helper
+          </p>
+        </div>
+
+        <div class="w-full max-w-sm mt-4 flex flex-col gap-2.5">
+          <button id="unwrapBtn" type="button" class="btn-crimson w-full py-3 px-4 rounded-2xl text-sm flex items-center justify-center gap-2">
+            <span class="text-lg">🎁</span>
+            <span>Preview Receiver Experience</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="downloadBtn" type="button" class="btn-gold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+              <span>⬇️</span>
+              <span>Save QR Card</span>
+            </button>
+            <button id="copyLinkBtn" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium bg-emerald-900/80 hover:bg-emerald-800/90 border border-amber-300/25 text-amber-50 transition flex items-center justify-center gap-1.5">
+              <span>🔗</span>
+              <span id="copyBtnLabel">Copy Share Link</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Customizer -->
+      <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="font-display text-xl font-semibold text-amber-100">Customize Your Surprise</h3>
+          <button id="soundToggleBtn" type="button" class="text-xs px-3 py-1.5 rounded-full bg-emerald-950/70 hover:bg-emerald-900 border border-amber-300/25 text-amber-100 flex items-center gap-1.5 transition">
+            <span id="soundIcon">🔔</span>
+            <span id="soundLabel">Chime On</span>
+          </button>
+        </div>
+
+        <!-- QR Mode Switch -->
+        <div class="mb-4">
+          <label class="block text-xs font-medium text-emerald-100/80 mb-2">What Should Scanning Open?</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="modeLinkBtn" class="mode-btn active text-left px-3.5 py-2.5 rounded-xl bg-emerald-950/70 border border-emerald-400/25 transition">
+              <div class="text-xs font-semibold text-amber-100">🔗 Animated Card Link</div>
+              <div class="text-[11px] text-emerald-200/70 mt-0.5">Opens full card with snow, confetti &amp; chime</div>
+            </button>
+            <button type="button" id="modeTextBtn" class="mode-btn text-left px-3.5 py-2.5 rounded-xl bg-emerald-950/70 border border-emerald-400/25 transition">
+              <div class="text-xs font-semibold text-amber-100">💬 Plain Text (Offline)</div>
+              <div class="text-[11px] text-emerald-200/70 mt-0.5">Shows raw text directly in camera app</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Base URL (only in Link Mode) -->
+        <div id="baseUrlGroup" class="mb-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="baseUrlInput" class="text-xs font-medium text-emerald-100/80">Hosted Page URL (for the QR Link)</label>
+            <span id="hostBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-300/30">Set GitHub Pages URL</span>
+          </div>
+          <input id="baseUrlInput" type="url"
+            placeholder="https://yourusername.github.io/christmas-qr/index.html"
+            class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2 text-xs sm:text-sm text-amber-50 placeholder-emerald-200/35" />
+          <p id="hostHint" class="mt-1.5 text-[11px] text-emerald-200/70 leading-snug">
+            Host this single HTML file on GitHub Pages (or Netlify Drop) and paste its <code class="text-amber-200">https://</code> URL above. One hosted page works for every card you create.
+          </p>
+        </div>
+
+        <!-- Presets -->
+        <div class="mb-4">
+          <label class="block text-xs font-medium text-emerald-100/80 mb-2">Pick a Christmas Vibe</label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-preset="warm" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-amber-400/20 border border-amber-300/50 text-amber-100 hover:bg-amber-400/30 transition">
+              ✨ Warm &amp; Sweet
+            </button>
+            <button type="button" data-preset="funny" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 border border-emerald-400/25 text-emerald-100 hover:bg-emerald-900/70 transition">
+              😄 Funny &amp; Light
+            </button>
+            <button type="button" data-preset="short" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 border border-emerald-400/25 text-emerald-100 hover:bg-emerald-900/70 transition">
+              🎄 Short &amp; Cute
+            </button>
+            <button type="button" data-preset="voucher" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 border border-emerald-400/25 text-emerald-100 hover:bg-emerald-900/70 transition">
+              ☕ Gift Voucher
+            </button>
+          </div>
+        </div>
+
+        <!-- Names -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+          <div>
+            <label for="recipientInput" class="block text-xs font-medium text-emerald-100/80 mb-1.5">To (Recipient)</label>
+            <input id="recipientInput" type="text" maxlength="40" value="Someone Special"
+              placeholder="e.g., Bestie, Mom, Team"
+              class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2.5 text-sm text-amber-50 placeholder-emerald-200/40" />
+          </div>
+          <div>
+            <label for="senderInput" class="block text-xs font-medium text-emerald-100/80 mb-1.5">From (Sender)</label>
+            <input id="senderInput" type="text" maxlength="40" value="Santa’s Little Helper"
+              placeholder="Your name"
+              class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2.5 text-sm text-amber-50 placeholder-emerald-200/40" />
+          </div>
+        </div>
+
+        <!-- Message -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="messageInput" class="text-xs font-medium text-emerald-100/80">Surprise Message</label>
+            <span id="charCounter" class="text-[11px] text-amber-200/80 font-mono">0 / 260</span>
+          </div>
+          <textarea id="messageInput" rows="3" maxlength="260"
+            class="w-full rounded-xl bg-emerald-950/75 border border-amber-300/25 focus:border-amber-300 focus:outline-none px-3.5 py-2.5 text-sm text-amber-50 placeholder-emerald-200/40 resize-none leading-relaxed"></textarea>
+        </div>
+
+        <!-- Theme & Ornament -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-medium text-emerald-100/80 mb-2">Card &amp; QR Theme</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-theme="evergreen" class="style-swatch active flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:linear-gradient(135deg,#0e4d3a,#c0392b);"></span>
+                <span>Evergreen</span>
+              </button>
+              <button type="button" data-theme="crimson" class="style-swatch flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:linear-gradient(135deg,#a9281d,#d89f2e);"></span>
+                <span>Santa Red</span>
+              </button>
+              <button type="button" data-theme="midnight" class="style-swatch flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:linear-gradient(135deg,#182848,#b8860b);"></span>
+                <span>Midnight</span>
+              </button>
+              <button type="button" data-theme="classic" class="style-swatch flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-xs text-amber-50">
+                <span class="w-4 h-4 rounded-full shrink-0" style="background:#111827;"></span>
+                <span>Classic</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-emerald-100/80 mb-2">Center Ornament</label>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-sticker="🎄" class="sticker-btn active py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Tree">🎄</button>
+              <button type="button" data-sticker="🎁" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Gift">🎁</button>
+              <button type="button" data-sticker="⭐" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Star">⭐</button>
+              <button type="button" data-sticker="❄️" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-lg transition" title="Snowflake">❄️</button>
+              <button type="button" data-sticker="" class="sticker-btn py-2 rounded-xl bg-emerald-950/70 border border-emerald-400/25 text-[11px] font-medium text-emerald-200 transition" title="None">Off</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="rounded-2xl bg-emerald-950/60 border border-amber-300/15 p-3.5 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-emerald-200/60">QR Density</div>
+            <div id="statVersion" class="text-sm font-semibold text-amber-200 mt-0.5">Version —</div>
+          </div>
+          <div class="border-x border-amber-300/15">
+            <div class="text-[10px] uppercase tracking-wider text-emerald-200/60">Payload Size</div>
+            <div id="statBytes" class="text-sm font-semibold text-amber-200 mt-0.5">— bytes</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-emerald-200/60">Error Recovery</div>
+            <div id="statEcc" class="text-sm font-semibold text-emerald-300 mt-0.5">High (30%)</div>
+          </div>
+        </div>
+
+        <p id="fallbackNotice" class="hidden mt-3 text-xs text-amber-200 bg-amber-500/15 border border-amber-300/30 rounded-xl px-3 py-2">
+          The QR library could not load right now. Check your internet connection and refresh to render the scannable image.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULL-SCREEN RECEIVER VIEW (Auto-opens when URL has #s=...) -->
+  <section id="receiverView" class="relative z-10 hidden min-h-[calc(100vh-26px)] flex-col items-center justify-center px-4 py-8">
+    <div class="animate-pop relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300/65" style="background:linear-gradient(160deg,#fffdf7 0%,#f7edd5 100%);color:#132a20;">
+      <!-- Wrapped Stage -->
+      <div id="recvWrapped" class="p-8 sm:p-10 text-center">
